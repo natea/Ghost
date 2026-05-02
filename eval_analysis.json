@@ -1,0 +1,101 @@
+{
+  "repo_name": "ghost",
+  "repo_dir": "ghost",
+  "language": "TypeScript",
+  "install_method": "both",
+  "ports": ["18306", "18379", "1025", "8025", "8026", "2368", "80", "443"],
+  "env_needed": false,
+  "env_vars": [
+    {
+      "name": "COMPOSE_PROFILES",
+      "description": "Enable optional Docker Compose profiles: stripe, analytics, activitypub, storage",
+      "example": "stripe",
+      "required": false,
+      "generate_command": null
+    },
+    {
+      "name": "DEBUG",
+      "description": "Debug log level to pass to Ghost (e.g. ghost:*)",
+      "example": "ghost:*",
+      "required": false,
+      "generate_command": null
+    },
+    {
+      "name": "STRIPE_SECRET_KEY",
+      "description": "Stripe secret key for membership/payment integration — only needed with stripe COMPOSE_PROFILE",
+      "example": "sk_test_...",
+      "required": false,
+      "generate_command": null
+    },
+    {
+      "name": "STRIPE_PUBLISHABLE_KEY",
+      "description": "Stripe publishable key — only needed with stripe COMPOSE_PROFILE",
+      "example": "pk_test_...",
+      "required": false,
+      "generate_command": null
+    },
+    {
+      "name": "STRIPE_ACCOUNT_ID",
+      "description": "Stripe account ID for webhook forwarding — only needed with stripe COMPOSE_PROFILE",
+      "example": "acct_...",
+      "required": false,
+      "generate_command": null
+    },
+    {
+      "name": "MAILGUN_SMTP_USER",
+      "description": "Mailgun SMTP username — only needed when using compose.dev.mailgun.yaml overlay",
+      "example": "postmaster@mg.example.com",
+      "required": false,
+      "generate_command": null
+    },
+    {
+      "name": "MAILGUN_SMTP_PASS",
+      "description": "Mailgun SMTP password — only needed when using compose.dev.mailgun.yaml overlay",
+      "example": "",
+      "required": false,
+      "generate_command": null
+    }
+  ],
+  "env_files": [
+    {
+      "source_template": ".env.example",
+      "target": ".env"
+    }
+  ],
+  "sys_deps_needed": true,
+  "sys_deps": [
+    {
+      "name": "node",
+      "brew_formula": "node@22",
+      "nix_package": "nodejs_22",
+      "purpose": "Required on host for frontend dev servers (Admin, Portal, HMR). Ghost core backend runs in Docker but frontend build tooling (Vite/Ember) runs natively."
+    },
+    {
+      "name": "pnpm",
+      "brew_formula": "pnpm",
+      "nix_package": "pnpm",
+      "purpose": "Monorepo package manager. Enable via: corepack enable pnpm"
+    }
+  ],
+  "sql_files": [],
+  "db_init_command": null,
+  "db_init_notes": "Ghost runs knex-migrator automatically on startup inside the ghost-dev container. No manual migration step is required after containers come up.",
+  "seed_command": "pnpm reset:data",
+  "seed_notes": "Seeds 1000 members and 100 posts (seed=123). Requires pnpm dev (and the ghost-dev container) to already be running. Internally runs: docker exec ghost-dev bash -c 'cd /home/ghost/ghost/core && node index.js generate-data --clear-database --quantities members:1000,posts:100 --seed 123'. Use pnpm reset:data:empty to clear data with no seed.",
+  "makefile": false,
+  "dockerfile": true,
+  "compose_file": "compose.dev.yaml",
+  "runtime_version_required": "node@^22.13.1",
+  "install_command": "corepack enable pnpm && pnpm run setup",
+  "start_command": "pnpm dev",
+  "stop_command": "pnpm docker:down",
+  "health_check_url": "http://localhost:2368",
+  "admin_url": "http://localhost:2368/ghost",
+  "user_url": "http://localhost:2368",
+  "default_credentials": [],
+  "deps_installed": true,
+  "db_initialized": true,
+  "seed_data_imported": true,
+  "seed_method_used": "command",
+  "notes": "Ghost is a pnpm + Nx monorepo using a hybrid dev model: Docker Compose runs Ghost Core backend (with hot-reload via mounted source), MySQL 8.4, Redis, Mailpit, and Caddy; frontend dev servers (Vite HMR for Admin/Portal/etc.) run on the host. Node.js 22 and pnpm must be installed on the host. MySQL is mapped to host port 18306 (not 3306) to avoid conflicts; Redis to 18379. Port 2368 is the primary app port (also exposed via Caddy on 80/443). Mailpit email UI at http://localhost:8025. No default Ghost admin credentials — first visit to /ghost triggers a setup wizard to create the owner account. Optional compose overlays: compose.dev.sqlite.yaml (SQLite instead of MySQL), compose.dev.mailgun.yaml (real email via Mailgun), compose.dev.storage.yaml (MinIO S3 on ports 9000/9001), compose.dev.analytics.yaml (Tinybird on port 7181). pnpm run setup = pnpm install + git submodule update --init --recursive."
+}
